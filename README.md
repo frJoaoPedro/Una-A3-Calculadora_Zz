@@ -54,10 +54,6 @@ O módulo permite inserir um número e selecionar sua base de origem, apresentan
 
 Um número representado em uma base \(b\) pode ser convertido para decimal por meio da soma de seus dígitos multiplicados pelas respectivas potências da base:
 
-\[
-N = \sum_{i=0}^{n} d_i \cdot b^i
-\]
-
 Para converter um número decimal para outra base, são realizadas divisões sucessivas pela base desejada, utilizando os restos para construir o resultado.
 
 ### Exemplo
@@ -85,26 +81,6 @@ As demais representações são:
 - Hexadecimal: `2A`
 
 O módulo utiliza `BigInt` para trabalhar com números inteiros grandes.
-
-## 🚀 Como executar
-
-Não é necessário instalar dependências.
-
-1. Clone o repositório:
-
-   ```bash
-   git clone URL_DO_REPOSITORIO
-   ```
-
-2. Entre na pasta do projeto:
-
-   ```bash
-   cd NOME_DO_REPOSITORIO
-   ```
-
-3. Abra o arquivo HTML principal no navegador.
-
-A aplicação poderá ser utilizada diretamente, sem configuração de servidor ou backend.
 
 ## 👥 Integrantes
 
