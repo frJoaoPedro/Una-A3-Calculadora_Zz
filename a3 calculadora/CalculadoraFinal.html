@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calculadora A3 Científica - Los Git</title>
+
+<style>
+/* =========================================================
+   1. CORES E ESTILOS BÁSICOS
+   ========================================================= */
+:root {
+  --bg: #040a22;       /* Fundo principal (Azul escuro) */
+  --deep: #071650;     /* Visor e containers */
+  --mid: #0b2a78;      /* Botões padrão */
+  --cyan: #27d9ff;     /* Destaque principal */
+  --ice: #c9f6ff;      /* Texto de destaque */
+  --white: #ffffff;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background-color: var(--bg);
+  font-family: Arial, sans-serif;
+  color: var(--white);
+  display: flex;
+  justify-content: center;
+  padding: 20px 10px;
+}
+
+.calc {
+  width: 100%;
+  max-width: 400px;
+}
+
+/* EFEITO RGB NA CALCULADORA INTEIRA QUANDO O PREMIUM É ATIVADO */
+.rgb .calc {
+  animation: hue 4s linear infinite;
+}
+@keyframes hue {
+  to { filter: hue-rotate(360deg); }
+}
+
+/* =========================================================
+   2. VISOR DA CALCULADORA
+   ========================================================= */
+.screen {
+  background: var(--deep);
+  border: 2px solid var(--cyan);
+  padding: 15px;
+  margin-bottom: 15px;
+  border-radius: 8px;
+  text-align: right;
+}
+.expr { height: 20px; color: var(--cyan); font-size: 16px; }
+.val { font-size: 40px; font-weight: bold; overflow: hidden; }
+
+/* =========================================================
+   3. TECLADO DA CALCULADORA
+   ========================================================= */
+.pad {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+button {
+  height: 50px;
+  font-size: 20px;
+  font-weight: bold;
+  color: var(--white);
+  background: var(--mid);
+  border: 1px solid var(--cyan);
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+button:hover { background: #1346c0; }
+button:active { background: var(--cyan); color: #000; }
+
+.op { background: var(--cyan); color: #000; }
+.fn { background: #13389a; color: var(--ice); }
+.eq { background: var(--white); color: #000; }
+.clr { background: #02102e; color: var(--cyan); }
+
+/* Botão de abrir os Módulos */
+.more {
+  width: 100%;
+  margin-top: 15px;
+  background: transparent;
+  color: var(--cyan);
+}
+
+/* =========================================================
+   4. PAINEL EXPANSÍVEL E ABAS (SIMPLIFICADO)
+   ========================================================= */
+.extra { display: none; }
+.extra.open { display: block; }
+
+.box {
+  margin-top: 15px;
+  padding: 15px;
+  background: var(--deep);
+  border: 1px solid var(--cyan);
+  border-radius: 8px;
+}
+
+.nav-tabs { display: flex; gap: 5px; margin-bottom: 15px; }
+.nav-tabs button { height: 35px; font-size: 14px; flex: 1; }
+.nav-tabs button.active { background: var(--cyan); color: #000; }
+
+.tab-content { display: none; }
+.tab-content.active { display: block; }
+
+/* Formatação dos Campos dos Módulos */
+.row { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; }
+.row label { min-width: 50px; font-size: 14px; }
+input, select {
+  flex: 1; padding: 6px; background: #02102e;
+  border: 1px solid var(--cyan); color: #fff; font-size: 16px;
+}
+.out-box {
+  background: #02102e; border: 1px dashed var(--cyan);
+  padding: 10px; margin-top: 10px; font-family: monospace; font-size: 14px;
+}
+
+/* Matrizes */
+.matrix-grid { display: grid; gap: 5px; margin: 8px 0; }
+.matrix-2x2 { grid-template-columns: repeat(2, 1fr); }
+.matrix-3x3 { grid-template-columns: repeat(3, 1fr); }
+.matrix-grid input { text-align: center; }
+
+/* =========================================================
+   5. TELA INICIAL (SPLASH) & BOTÃO PREMIUM RGB
+   ========================================================= */
+#splash {
+  position: fixed; inset: 0; background: var(--bg);
+  display: flex; flex-direction: column; align-items: center;
+  justify-content: center; gap: 15px; text-align: center; z-index: 10;
+}
+#splash.sumir { display: none; }
+#splash h1 { color: var(--cyan); }
+
+/* BOTÃO PREMIUM RGB ANIMADO */
+.premium {
+  position: fixed; right: 14px; bottom: 14px;
+  height: 36px; padding: 0 12px; font-size: 16px; color: #fff;
+  border: 0; border-radius: 4px; cursor: pointer;
+  background: linear-gradient(90deg, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00);
+  background-size: 300% 100%;
+  animation: rgbAnim 2s linear infinite;
+}
+@keyframes rgbAnim {
+  to { background-position: 300% 0; }
+}
+
+.bar { width: 250px; height: 12px; background: #02102e; border: 1px solid var(--cyan); display: none; }
+.bar i { display: block; height: 100%; width: 0%; background: var(--cyan); }
+</style>
+</head>
+
+<body>
+
+<!-- Tela Inicial -->
+<div id="splash">
+  <h1>CALCULADORA CIENTÍFICA</h1>
+  <p style="color: var(--cyan);">Los Git</p>
+  <p>João Pedro (Líder)<br>Carlos Antonio<br>Lucas Nascimento</p>
+  <p id="splashMsg"></p>
+  <button class="op" id="btnFree" style="padding: 0 20px;">Entrar na Calculadora</button>
+  
+  <div class="bar" id="bar"><i id="barFill"></i></div>
+  <button class="premium" id="btnPremium">✨ Premium</button>
+</div>
+
+<main class="calc">
+  <!-- Visor -->
+  <div class="screen">
+    <div class="expr" id="expr"></div>
+    <div class="val" id="val">0</div>
+  </div>
+
+  <!-- Teclado Principal -->
+  <div class="pad">
+    <button class="clr" data-a="clear">C</button>
+    <button class="fn" data-a="back">⌫</button>
+    <button class="fn" data-d="(">(</button>
+    <button class="fn" data-d=")">)</button>
+
+    <button class="fn" data-a="pct">%</button>
+    <button class="fn" data-a="sqrt">√</button>
+    <button class="fn" data-a="sq">x²</button>
+    <button class="op" data-o="÷">÷</button>
+
+    <button data-d="7">7</button>
+    <button data-d="8">8</button>
+    <button data-d="9">9</button>
+    <button class="op" data-o="×">×</button>
+
+    <button data-d="4">4</button>
+    <button data-d="5">5</button>
+    <button data-d="6">6</button>
+    <button class="op" data-o="−">−</button>
+
+    <button data-d="1">1</button>
+    <button data-d="2">2</button>
+    <button data-d="3">3</button>
+    <button class="op" data-o="+">+</button>
+
+    <button class="fn" data-a="neg">±</button>
+    <button data-d="0">0</button>
+    <button data-d=".">,</button>
+    <button class="eq" data-a="eq">=</button>
+  </div>
+
+  <!-- Botão Expansor -->
+  <button class="more" id="more">Módulos Científicos ▼</button>
+
+  <!-- Painel de Módulos Expansíveis -->
+  <section class="extra" id="extra">
+    <div class="box">
+      <!-- Navegação das Abas -->
+      <div class="nav-tabs">
+        <button class="tab-btn active" data-tab="tab-func">f(x)</button>
+        <button class="tab-btn" data-tab="tab-mat">Matrizes</button>
+        <button class="tab-btn" data-tab="tab-comb">Combinatória</button>
+        <button class="tab-btn" data-tab="tab-base">Bases</button>
+      </div>
+
+      <!-- TAB 1: FUNÇÕES f(x) -->
+      <div class="tab-content active" id="tab-func">
+        <h3>Módulo de Funções</h3>
+        <div class="row">
+          <label>f(x) =</label>
+          <input id="fExpr" value="x^2 + 2*x - 1">
+        </div>
+        <div class="row">
+          <label>para x =</label>
+          <input id="fValX" type="number" value="3">
+          <button class="fn" id="btnEvalFunc" style="width: 80px;">Calcular</button>
+        </div>
+        <div class="out-box" id="outFunc">Resultado: -</div>
+      </div>
+
+      <!-- TAB 2: MATRIZES -->
+      <div class="tab-content" id="tab-mat">
+        <h3>Módulo de Matrizes</h3>
+        <div class="row">
+          <label>Ordem:</label>
+          <select id="matDim">
+            <option value="2">2 x 2</option>
+            <option value="3">3 x 3</option>
+          </select>
+          <label>k =</label>
+          <input id="matK" type="number" value="2" style="width:50px; flex:none;">
+        </div>
+
+        <div style="display:flex; gap:10px;">
+          <div style="flex:1;">
+            <small style="color:var(--cyan);">Matriz A</small>
+            <div id="gridA" class="matrix-grid matrix-2x2"></div>
+          </div>
+          <div style="flex:1;">
+            <small style="color:var(--cyan);">Matriz B</small>
+            <div id="gridB" class="matrix-grid matrix-2x2"></div>
+          </div>
+        </div>
+
+        <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin-top: 10px;">
+          <button class="fn" id="btnMatAdd">A + B</button>
+          <button class="fn" id="btnMatSub">A - B</button>
+          <button class="fn" id="btnMatMul">A × B</button>
+          <button class="fn" id="btnMatScal">k · A</button>
+          <button class="fn" id="btnMatDetA">det(A)</button>
+          <button class="fn" id="btnMatDetB">det(B)</button>
+        </div>
+        <div class="out-box" id="outMat">Selecione uma operação.</div>
+      </div>
+
+      <!-- TAB 3: ANÁLISE COMBINATÓRIA -->
+      <div class="tab-content" id="tab-comb">
+        <h3>Análise Combinatória</h3>
+        <div class="row">
+          <label>n =</label><input id="combN" type="number" value="5">
+          <label>k =</label><input id="combK" type="number" value="2">
+        </div>
+        <div class="row">
+          <label>Repetidos:</label>
+          <input id="combRep" placeholder="ex: 2, 2">
+        </div>
+        <div style="display:grid; grid-template-columns: repeat(2, 1fr); gap: 5px;">
+          <button class="fn" id="btnFact">n!</button>
+          <button class="fn" id="btnPerm">P(n)</button>
+          <button class="fn" id="btnPermRep">P_n^(r)</button>
+          <button class="fn" id="btnComb">C(n,k)</button>
+        </div>
+        <div class="out-box" id="outComb">Escolha um cálculo.</div>
+      </div>
+
+      <!-- TAB 4: CONVERSÃO DE BASES -->
+      <div class="tab-content" id="tab-base">
+        <h3>Conversão de Bases</h3>
+        <div class="row">
+          <input id="bin" placeholder="Número">
+          <select id="base">
+            <option value="2">Bin (2)</option>
+            <option value="8">Oct (8)</option>
+            <option value="10" selected>Dec (10)</option>
+            <option value="16">Hex (16)</option>
+          </select>
+        </div>
+        <div class="out-box" id="outBases">
+          BIN: <span id="o2">—</span><br>
+          OCT: <span id="o8">—</span><br>
+          DEC: <span id="o10">—</span><br>
+          HEX: <span id="o16">—</span>
+        </div>
+      </div>
+
+    </div>
+  </section>
+</main>
+
+<script>
+(function(){
+  /* ===================== CALCULADORA BÁSICA ===================== */
+  var ex = "", last = "", fresh = false, dead = false;
+  var $val = document.getElementById('val'), $expr = document.getElementById('expr');
+  var OPS = "+−×÷-";
+
+  function fmt(n){ return !isFinite(n) ? "Erro" : String(parseFloat(n.toPrecision(12))); }
+  function show(){
+    $val.textContent = (ex || "0").replace(/\./g, ',');
+    $expr.textContent = last.replace(/\./g, ',');
+  }
+  function clearAll(){ ex = ""; last = ""; fresh = false; dead = false; }
+  function guard(){ if(dead) clearAll(); }
+
+  // avalia uma expressão (fecha parênteses abertos automaticamente)
+  function ev(s){
+    s = s.replace(/×/g,'*').replace(/÷/g,'/').replace(/−/g,'-');
+    var open = (s.match(/\(/g)||[]).length - (s.match(/\)/g)||[]).length;
+    while(open-- > 0) s += ')';
+    if(!/^[0-9+\-*/().\s]+$/.test(s)) return NaN;
+    try { return Function('"use strict"; return (' + s + ')')(); } catch(e){ return NaN; }
+  }
+
+  function digit(d){
+    guard();
+    if(fresh){ ex = ""; last = ""; fresh = false; }
+    var prev = ex.slice(-1);
+    if(d === '.'){
+      var seg = ex.match(/[0-9.]*$/)[0];
+      if(seg.indexOf('.') > -1) return;
+      ex += (seg === "" ? "0." : ".");
+    } else if(d === '('){
+      if(/[0-9)]/.test(prev)) ex += "×";
+      ex += "(";
+    } else if(d === ')'){
+      var o = (ex.match(/\(/g)||[]).length, c = (ex.match(/\)/g)||[]).length;
+      if(o <= c || OPS.indexOf(prev) > -1 || prev === "(" || prev === "") return;
+      ex += ")";
+    } else {
+      if(prev === ")") ex += "×";
+      ex += d;
+    }
+    show();
+  }
+
+  function op(o){
+    guard();
+    fresh = false;
+    if(ex === "") ex = "0";
+    var prev = ex.slice(-1);
+    if(prev === "("){ if(o === "−") ex += "−"; show(); return; }
+    if(OPS.indexOf(prev) > -1) ex = ex.slice(0,-1);
+    ex += o;
+    show();
+  }
+
+  function eq(){
+    guard();
+    if(!ex) return;
+    var r = ev(ex);
+    last = ex + " =";
+    if(!isFinite(r)){ ex = "Erro"; dead = true; }
+    else ex = fmt(r);
+    fresh = true;
+    show();
+  }
+
+  // %, √, x² agem sobre o valor atual da expressão
+  function unary(kind){
+    guard();
+    if(!ex) return;
+    var v = ev(ex), r, label;
+    if(!isFinite(v)){ ex = "Erro"; dead = true; show(); return; }
+    if(kind === 'pct'){ r = v / 100; label = "(" + ex + ")%"; }
+    else if(kind === 'sqrt'){ r = Math.sqrt(v); label = "√(" + ex + ")"; }
+    else { r = v * v; label = "(" + ex + ")²"; }
+    last = label + " =";
+    if(!isFinite(r)){ ex = "Erro"; dead = true; } else ex = fmt(r);
+    fresh = true;
+    show();
+  }
+
+  function negate(){
+    guard();
+    fresh = false;
+    var m = ex.match(/\(−([0-9.]+)\)$/);
+    if(m){ ex = ex.slice(0, ex.length - m[0].length) + m[1]; }
+    else {
+      var n = ex.match(/[0-9.]+$/);
+      if(n) ex = ex.slice(0, ex.length - n[0].length) + "(−" + n[0] + ")";
+      else if(ex === "") ex = "(−";
+    }
+    show();
+  }
+
+  function back(){
+    if(dead){ clearAll(); show(); return; }
+    fresh = false;
+    ex = ex.slice(0,-1);
+    show();
+  }
+
+  document.addEventListener('click', function(e){
+    var b = e.target.closest('button');
+    if(!b || b.classList.contains('tab-btn') || b.id==='more' || b.closest('.extra') || b.closest('#splash')) return;
+    if(b.dataset.d !== undefined) digit(b.dataset.d);
+    else if(b.dataset.o) op(b.dataset.o);
+    else if(b.dataset.a === 'clear'){ clearAll(); show(); }
+    else if(b.dataset.a === 'eq') eq();
+    else if(b.dataset.a === 'back') back();
+    else if(b.dataset.a === 'neg') negate();
+    else if(b.dataset.a === 'pct') unary('pct');
+    else if(b.dataset.a === 'sqrt') unary('sqrt');
+    else if(b.dataset.a === 'sq') unary('sq');
+  });
+
+  // teclado físico (só quando não está digitando nos módulos)
+  document.addEventListener('keydown', function(e){
+    var t = e.target.tagName;
+    if(t === 'INPUT' || t === 'SELECT' || t === 'TEXTAREA') return;
+    if(document.getElementById('splash').classList.contains('sumir') === false) return;
+    var k = e.key;
+    if(/^[0-9]$/.test(k)) digit(k);
+    else if(k === '.' || k === ',') digit('.');
+    else if(k === '(' || k === ')') digit(k);
+    else if(k === '+') op('+');
+    else if(k === '-') op('−');
+    else if(k === '*') op('×');
+    else if(k === '/'){ e.preventDefault(); op('÷'); }
+    else if(k === 'Enter' || k === '='){ e.preventDefault(); eq(); }
+    else if(k === 'Backspace') back();
+    else if(k === 'Escape'){ clearAll(); show(); }
+  });
+
+  /* ===================== EXPANSOR E ABAS ===================== */
+  document.getElementById('more').addEventListener('click', function(){
+    document.getElementById('extra').classList.toggle('open');
+  });
+
+  var tabBtns = document.querySelectorAll('.tab-btn');
+  tabBtns.forEach(function(btn){
+    btn.addEventListener('click', function(){
+      tabBtns.forEach(function(b){ b.classList.remove('active'); });
+      document.querySelectorAll('.tab-content').forEach(function(c){ c.classList.remove('active'); });
+      btn.classList.add('active');
+      document.getElementById(btn.dataset.tab).classList.add('active');
+    });
+  });
+
+  /* ===================== MÓDULO 1: FUNÇÕES f(x) ===================== */
+  document.getElementById('btnEvalFunc').addEventListener('click', function(){
+    var out = document.getElementById('outFunc');
+    var raw = document.getElementById('fExpr').value.trim();
+    var x = parseFloat(document.getElementById('fValX').value);
+    if(!raw || isNaN(x)){ out.textContent = "Digite a função e o valor de x."; return; }
+    var expr = raw.replace(/\^/g, '**').replace(/,/g, '.');
+    // só permite números, x, operadores e as funções conhecidas
+    var limpo = expr.replace(/\b(sqrt|sin|cos|tan|log|ln|abs|pi|e)\b/g, '').replace(/x/g, '');
+    if(!/^[0-9+\-*/().\s]*$/.test(limpo)){ out.textContent = "Erro na função"; return; }
+    try {
+      var fn = new Function('x','sqrt','sin','cos','tan','log','ln','abs','pi','e', 'return (' + expr + ')');
+      var r = fn(x, Math.sqrt, Math.sin, Math.cos, Math.tan, Math.log10, Math.log, Math.abs, Math.PI, Math.E);
+      out.textContent = isFinite(r) ? "f(" + x + ") = " + fmt(r) : "f(" + x + ") não está definida (resultado inválido)";
+    } catch(err){ out.textContent = "Erro na função"; }
+  });
+
+  /* ===================== MÓDULO 2: MATRIZES ===================== */
+  var $matDim = document.getElementById('matDim');
+  var $outMat = document.getElementById('outMat');
+  function renderMat(){
+    var n = parseInt($matDim.value);
+    var gA = document.getElementById('gridA'), gB = document.getElementById('gridB');
+    gA.className = "matrix-grid matrix-" + n + "x" + n;
+    gB.className = "matrix-grid matrix-" + n + "x" + n;
+    gA.innerHTML = ""; gB.innerHTML = "";
+    for(var i=0; i<n*n; i++){
+      gA.innerHTML += '<input type="number" value="1">';
+      gB.innerHTML += '<input type="number" value="2">';
+    }
+  }
+  $matDim.addEventListener('change', renderMat); renderMat();
+
+  function readMat(id){
+    var n = parseInt($matDim.value), inp = document.querySelectorAll('#' + id + ' input'), M = [];
+    for(var i=0; i<n; i++){
+      M.push([]);
+      for(var j=0; j<n; j++){
+        var v = parseFloat(inp[i*n+j].value);
+        if(isNaN(v)) return null;
+        M[i].push(v);
+      }
+    }
+    return M;
+  }
+  function det(M){
+    var n = M.length;
+    if(n === 1) return M[0][0];
+    if(n === 2) return M[0][0]*M[1][1] - M[0][1]*M[1][0];
+    var d = 0;
+    for(var c=0; c<n; c++){
+      var menor = M.slice(1).map(function(r){ return r.filter(function(_, j){ return j !== c; }); });
+      d += (c % 2 ? -1 : 1) * M[0][c] * det(menor);
+    }
+    return d;
+  }
+  function showMat(titulo, M){
+    var linhas = M.map(function(r){ return "[ " + r.map(fmt).join(" &nbsp; ") + " ]"; });
+    $outMat.innerHTML = titulo + "<br>" + linhas.join("<br>");
+  }
+  function opMat(f, titulo){
+    var A = readMat('gridA'), B = readMat('gridB');
+    if(!A || !B){ $outMat.textContent = "Preencha todos os campos das matrizes."; return; }
+    showMat(titulo, f(A, B));
+  }
+  document.getElementById('btnMatAdd').addEventListener('click', function(){
+    opMat(function(A,B){ return A.map(function(r,i){ return r.map(function(v,j){ return v + B[i][j]; }); }); }, "A + B =");
+  });
+  document.getElementById('btnMatSub').addEventListener('click', function(){
+    opMat(function(A,B){ return A.map(function(r,i){ return r.map(function(v,j){ return v - B[i][j]; }); }); }, "A − B =");
+  });
+  document.getElementById('btnMatMul').addEventListener('click', function(){
+    opMat(function(A,B){
+      return A.map(function(r){
+        return B[0].map(function(_, j){ return r.reduce(function(s, v, k){ return s + v * B[k][j]; }, 0); });
+      });
+    }, "A × B =");
+  });
+  document.getElementById('btnMatScal').addEventListener('click', function(){
+    var k = parseFloat(document.getElementById('matK').value);
+    if(isNaN(k)){ $outMat.textContent = "Informe o valor de k."; return; }
+    var A = readMat('gridA');
+    if(!A){ $outMat.textContent = "Preencha todos os campos da matriz A."; return; }
+    showMat(fmt(k) + " · A =", A.map(function(r){ return r.map(function(v){ return k * v; }); }));
+  });
+  function detBtn(id, nome){
+    var M = readMat(id);
+    if(!M){ $outMat.textContent = "Preencha todos os campos da matriz " + nome + "."; return; }
+    $outMat.textContent = "det(" + nome + ") = " + fmt(det(M));
+  }
+  document.getElementById('btnMatDetA').addEventListener('click', function(){ detBtn('gridA','A'); });
+  document.getElementById('btnMatDetB').addEventListener('click', function(){ detBtn('gridB','B'); });
+
+  /* ===================== MÓDULO 3: COMBINATÓRIA ===================== */
+  var $outComb = document.getElementById('outComb');
+  var MAXN = 1000;
+  function fact(n){ var r = 1n; for(var i = 2n; i <= n; i++) r *= i; return r; }
+  function inteiro(id){
+    var s = document.getElementById(id).value.trim();
+    return /^[0-9]+$/.test(s) ? parseInt(s, 10) : null;
+  }
+  function lerN(){
+    var n = inteiro('combN');
+    if(n === null){ $outComb.textContent = "n precisa ser um inteiro maior ou igual a 0."; return null; }
+    if(n > MAXN){ $outComb.textContent = "Use n até " + MAXN + " (números maiores travam o navegador)."; return null; }
+    return n;
+  }
+  document.getElementById('btnFact').addEventListener('click', function(){
+    var n = lerN(); if(n === null) return;
+    $outComb.textContent = n + "! = " + fact(BigInt(n));
+  });
+  document.getElementById('btnPerm').addEventListener('click', function(){
+    var n = lerN(); if(n === null) return;
+    $outComb.textContent = "P(" + n + ") = " + n + "! = " + fact(BigInt(n));
+  });
+  document.getElementById('btnPermRep').addEventListener('click', function(){
+    var n = lerN(); if(n === null) return;
+    var txt = document.getElementById('combRep').value.trim();
+    var reps = txt ? txt.split(/[,;\s]+/).filter(Boolean) : [];
+    var soma = 0, den = 1n;
+    for(var i=0; i<reps.length; i++){
+      if(!/^[0-9]+$/.test(reps[i]) || parseInt(reps[i],10) < 1){ $outComb.textContent = "Repetidos: use inteiros positivos separados por vírgula (ex: 2, 2)."; return; }
+      var r = parseInt(reps[i], 10); soma += r; den *= fact(BigInt(r));
+    }
+    if(soma > n){ $outComb.textContent = "A soma dos repetidos (" + soma + ") não pode ser maior que n (" + n + ")."; return; }
+    $outComb.textContent = "P(" + n + "; " + (reps.join(", ") || "sem repetidos") + ") = " + (fact(BigInt(n)) / den);
+  });
+  document.getElementById('btnComb').addEventListener('click', function(){
+    var n = lerN(); if(n === null) return;
+    var k = inteiro('combK');
+    if(k === null){ $outComb.textContent = "k precisa ser um inteiro maior ou igual a 0."; return; }
+    if(k > n){ $outComb.textContent = "k não pode ser maior que n."; return; }
+    $outComb.textContent = "C(" + n + "," + k + ") = " + (fact(BigInt(n)) / (fact(BigInt(k)) * fact(BigInt(n - k))));
+  });
+
+  /* ===================== MÓDULO 4: CONVERSÃO DE BASES ===================== */
+  var inpBase = document.getElementById('bin'), selBase = document.getElementById('base');
+  var DIG = "0123456789abcdef";
+  function parseBase(txt, b){
+    var neg = false, s = txt.toLowerCase();
+    if(s[0] === '-'){ neg = true; s = s.slice(1); }
+    if(!s) return null;
+    var n = 0n, B = BigInt(b);
+    for(var i=0; i<s.length; i++){
+      var d = DIG.indexOf(s[i]);
+      if(d < 0 || d >= b) return null;      // dígito inválido pra essa base
+      n = n * B + BigInt(d);
+    }
+    return neg ? -n : n;
+  }
+  function convertBase(){
+    var val = inpBase.value.trim();
+    var ids = ['o2','o8','o10','o16'];
+    if(!val){ ids.forEach(function(id){ document.getElementById(id).textContent = "—"; }); return; }
+    var n = parseBase(val, parseInt(selBase.value));
+    if(n === null){ ids.forEach(function(id){ document.getElementById(id).textContent = "inválido"; }); return; }
+    document.getElementById('o2').textContent = n.toString(2);
+    document.getElementById('o8').textContent = n.toString(8);
+    document.getElementById('o10').textContent = n.toString(10);
+    document.getElementById('o16').textContent = n.toString(16).toUpperCase();
+  }
+  inpBase.addEventListener('input', convertBase);
+  selBase.addEventListener('change', convertBase);
+
+  /* ===================== SPLASH E MODO PREMIUM RGB ===================== */
+  var splash = document.getElementById('splash');
+  function entrar(rgb){
+    if(rgb) document.body.classList.add('rgb');
+    splash.classList.add('sumir');
+  }
+  document.getElementById('btnFree').addEventListener('click', function(){ entrar(false); });
+
+  var btnPrem = document.getElementById('btnPremium');
+  var bar = document.getElementById('bar'), fill = document.getElementById('barFill');
+  var msg = document.getElementById('splashMsg');
+  btnPrem.addEventListener('click', function(){
+    btnPrem.style.display = 'none';
+    document.getElementById('btnFree').style.display = 'none';
+    bar.style.display = 'block';
+    msg.textContent = 'Verificando cartão...';
+    var p = 0;
+    var t = setInterval(function(){
+      p += Math.random() * 15;
+      if(p >= 99){
+        p = 99; clearInterval(t);
+        msg.textContent = 'Tudo de graça! RGB ativado por pena 🎮✨';
+        setTimeout(function(){ entrar(true); }, 1500);
+      }
+      fill.style.width = p + '%';
+    }, 100);
+  });
+
+  show();
+})();
+</script>
+</body>
+</html>
